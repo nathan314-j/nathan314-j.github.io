@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio - Windows 98</title>
+  <link rel="stylesheet" href="https://unpkg.com/98.css" />
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #008080;
+      font-family: "Pixelated MS Sans Serif", "MS Sans Serif", Tahoma, sans-serif;
+    }
+
+    /* Desktop Icon Grid */
+    #desktop {
+      position: relative;
+      width: 100%;
+      height: calc(100% - 30px);
+      padding: 12px;
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(auto-fill, 86px);
+      grid-auto-columns: 82px;
+      gap: 6px;
+      align-content: start;
+      justify-content: start;
+    }
+
+    .desktop-icon {
+      width: 78px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      color: #fff;
+      font-size: 11px;
+    }
+
+    .desktop-icon .icon-glyph {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 4px;
+      filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.5));
+    }
+
+    .desktop-icon .icon-label {
+      padding: 1px 3px;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .desktop-icon.selected .icon-label {
+      background: #000080;
+      outline: 1px dotted #ffff00;
+    }
+
+    /* Windows */
+    .app-window {
+      position: absolute;
+      min-width: 280px;
+      display: none;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    .app-window.open {
+      display: flex;
+    }
+
+    .app-window.minimized {
+      display: none !important;
+    }
+
+    .app-window:not(.active) .title-bar {
+      background: linear-gradient(90deg, #808080, #b5b5b5);
+    }
+
+    .title-bar {
+      cursor: move;
+    }
+
+    .window-body {
+      margin: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      user-select: text;
+    }
+
+    /* Explorer Split Pane */
+    .explorer-layout {
+      display: grid;
+      grid-template-columns: 185px 1fr;
+      gap: 8px;
+      height: 290px;
+    }
+
+    .sunken-panel-white {
+      background: #fff;
+      box-shadow: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+      padding: 6px;
+      overflow-y: auto;
+    }
+
+    .project-item {
+      padding: 4px 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .project-item:hover {
+      background: #e6e6e6;
+    }
+
+    .project-item.selected {
+      background: #000080;
+      color: #fff;
+    }
+
+    .tag {
+      display: inline-block;
+      background: #c0c0c0;
+      padding: 2px 6px;
+      margin: 2px 4px 2px 0;
+      font-size: 10px;
+      box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff;
+    }
+
+    /* Games Folder */
+    .folder-grid {
+      display: flex;
+      gap: 18px;
+      padding: 12px;
+      min-height: 120px;
+      background: #fff;
+      box-shadow: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+    }
+
+    .folder-shortcut {
+      width: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      font-size: 11px;
+      color: #000;
+    }
+
+    .folder-shortcut:hover span {
+      background: #000080;
+      color: #fff;
+    }
+
+    /* Notepad / Resume */
+    .notepad-area {
+      width: 100%;
+      height: 240px;
+      resize: none;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      background: #fff;
+      padding: 8px;
+      user-select: text;
+    }
+
+    .resume-sheet {
+      background: #fff;
+      padding: 14px;
+      height: 330px;
+      overflow-y: auto;
+      font-family: "Times New Roman", serif;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #000;
+    }
+
+    .resume-sheet h3 {
+      margin: 0 0 2px 0;
+      font-size: 18px;
+    }
+
+    .resume-sheet h4 {
+      margin: 10px 0 4px 0;
+      font-size: 13px;
+      border-bottom: 1px solid #000;
+      text-transform: uppercase;
+    }
+
+    /* Snake */
+    #snake-canvas {
+      display: block;
+      background: #000;
+      box-shadow: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+    }
+
+    .game-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Sudoku */
+    #sudoku-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 30px);
+      grid-template-rows: repeat(9, 30px);
+      border: 2px solid #000;
+      background: #000;
+      width: fit-content;
+      margin: 0 auto;
+    }
+
+    .sudoku-cell {
+      width: 30px;
+      height: 30px;
+      border: 1px solid #999;
+      text-align: center;
+      font-size: 14px;
+      font-weight: bold;
+      font-family: "MS Sans Serif", sans-serif;
+      background: #fff;
+      color: #000080;
+      outline: none;
+      padding: 0;
+    }
+
+    .sudoku-cell.fixed {
+      background: #dfdfdf;
+      color: #000;
+    }
+
+    .sudoku-cell.wrong {
+      background: #ffcccc;
+      color: #b00000;
+    }
+
+    .sudoku-cell.correct {
+      background: #d8f8d8;
+    }
+
+    .sudoku-cell:nth-child(3n) { border-right: 2px solid #000; }
+    .sudoku-cell:nth-child(9n) { border-right: none; }
+    .sudoku-cell.thick-bottom { border-bottom: 2px solid #000; }
+
+    /* Taskbar & Start Menu */
+    #taskbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 30px;
+      background: #c0c0c0;
+      box-shadow: inset 0 1px #fff, inset 0 2px #dfdfdf;
+      display: flex;
+      align-items: center;
+      padding: 2px 4px;
+      gap: 4px;
+      z-index: 9999;
+    }
+
+    #start-btn {
+      font-weight: bold;
+      min-width: 66px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 8px;
+    }
+
+    #taskbar-windows {
+      display: flex;
+      gap: 4px;
+      flex: 1;
+      overflow-x: auto;
+    }
+
+    .taskbar-item {
+      height: 24px;
+      min-width: 100px;
+      max-width: 150px;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 0 8px;
+    }
+
+    .taskbar-item.active-task {
+      font-weight: bold;
+      box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+      background: #d6d6d6;
+    }
+
+    #clock {
+      height: 24px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      font-size: 11px;
+      box-shadow: inset -1px -1px #fff, inset 1px 1px #808080;
+    }
+
+    #start-menu {
+      position: fixed;
+      bottom: 30px;
+      left: 2px;
+      width: 190px;
+      background: #c0c0c0;
+      box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+      display: none;
+      z-index: 10000;
+    }
+
+    #start-menu.open {
+      display: flex;
+    }
+
+    .start-banner {
+      width: 24px;
+      background: linear-gradient(180deg, #000080, #1084d0);
+      color: #fff;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-weight: bold;
+      font-size: 14px;
+      padding: 8px 2px;
+      letter-spacing: 1px;
+    }
+
+    .start-items {
+      flex: 1;
+      padding: 4px 2px;
+    }
+
+    .start-item {
+      padding: 6px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .start-item:hover {
+      background: #000080;
+      color: #fff;
+    }
+
+    @media (max-width: 640px) {
+      .explorer-layout { grid-template-columns: 1fr; height: auto; }
+      .app-window { left: 8px !important; top: 8px !important; width: calc(100% - 16px) !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Desktop Icons -->
+  <div id="desktop">
+    <div class="desktop-icon" data-open="win-projects">
+      <div class="icon-glyph">📁</div>
+      <div class="icon-label">Projects</div>
+    </div>
+    <div class="desktop-icon" data-open="win-resume">
+      <div class="icon-glyph">📄</div>
+      <div class="icon-label">Resume.pdf</div>
+    </div>
+    <div class="desktop-icon" data-open="win-readme">
+      <div class="icon-glyph">📝</div>
+      <div class="icon-label">README.txt</div>
+    </div>
+    <div class="desktop-icon" data-open="win-games">
+      <div class="icon-glyph">🕹️</div>
+      <div class="icon-label">Games</div>
+    </div>
+    <div class="desktop-icon" data-link="https://github.com/nathan314-j">
+      <div class="icon-glyph">🌐</div>
+      <div class="icon-label">GitHub</div>
+    </div>
+  </div>
+
+  <!-- Projects Window -->
+  <div id="win-projects" class="window app-window" data-title="Projects" style="width: 560px; top: 40px; left: 120px;">
+    <div class="title-bar">
+      <div class="title-bar-text">📁 C:\Portfolio\Projects</div>
+      <div class="title-bar-controls">
+        <button aria-label="Minimize" data-action="minimize"></button>
+        <button aria-label="Close" data-action="close"></button>
+      </div>
+    </div>
+    <div class="window-body">
+      <div class="explorer-layout">
+        <div class="sunken-panel-white" id="project-list"></div>
+        <div class="sunken-panel-white" id="project-detail"></div>
+      </div>
+      <div class="status-bar">
+        <p class="status-bar-field" id="project-count">4 object(s)</p>
+        <p class="status-bar-field">My Computer</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resume Window -->
+  <div id="win-resume" class="window app-window" data-title="Resume.pdf" style="width: 520px; top: 60px; left: 180px;">
+    <div class="title-bar">
+      <div class="title-bar-text">📄 Resume.pdf - WordPad</div>
+      <div class="title-bar-controls">
+        <button aria-label="Minimize" data-action="minimize"></button>
+        <button aria-label="Close" data-action="close"></button>
+      </div>
+    </div>
+    <div class="window-body">
+      <div style="display:flex; gap:6px;">
+        <button onclick="window.print()">Print / Save PDF</button>
+        <a href="assets/resume.pdf" download><button type="button">Download File</button></a>
+      </div>
+      <div class="sunken-panel-white resume-sheet">
+        <h3>YOUR NAME</h3>
+        <div>Software Engineer — Backend, Systems &amp; Applied AI | Hyderabad, IN</div>
+        <div>you@example.com • github.com/yourusername • linkedin.com/in/yourusername</div>
+
+        <h4>Technical Skills</h4>
+        <div><strong>Languages:</strong> C++, Java, Python, Solidity, TypeScript, SQL</div>
+        <div><strong>Backend &amp; Infra:</strong> Spring Boot, FastAPI, Docker, Nginx, PostgreSQL, Redis</div>
+
+        <h4>Featured Projects</h4>
+        <div><strong>ForgeDock IDP</strong> — Zero-host-dependency developer platform orchestrating Spring Boot, FastAPI, Node, and Nginx containers via Docker socket with a React/Monaco UI.</div>
+        <div style="margin-top:4px;"><strong>Cafeteria Token System</strong> — ERC-20 stablecoin smart contract and mint-and-burn ledger built with Solidity, Hardhat, OpenZeppelin, and Ethers.js.</div>
+        <div style="margin-top:4px;"><strong>LLM Agent Order Optimizer (C++17)</strong> — DAG bound propagation and Simulated Annealing solver optimizing collaboration gain under precedence and token budgets.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- README / Contact Window -->
+  <div id="win-readme" class="window app-window" data-title="README.txt" style="width: 420px; top: 90px; left: 220px;">
+    <div class="title-bar">
+      <div class="title-bar-text">📝 README.txt - Notepad</div>
+      <div class="title-bar-controls">
+        <button aria-label="Minimize" data-action="minimize"></button>
+        <button aria-label="Close" data-action="close"></button>
+      </div>
+    </div>
+    <div class="window-body">
+      <textarea class="notepad-area" readonly>
+========================================
+  WELCOME TO MY WINDOWS 98 PORTFOLIO
+========================================
+
+Hi, I'm [Your Name].
+I build backend systems, containerized
+developer platforms, smart contracts,
+and high-performance C++ algorithms.
+
+CONTACT
+-------
+Email:    sanjaynathan621@gmail.com
+GitHub:   https://github.com/nathan314-j
+LinkedIn: https://linkedin.com/in/yourusername
+
+TIP: Open the Games folder on the
+desktop to play Snake or Sudoku!
+      </textarea>
+    </div>
+  </div>
+
+  <!-- Games Folder Window -->
+  <div id="win-games" class="window app-window" data-title="Games" style="width: 340px; top: 110px; left: 160px;">
+    <div class="title-bar">
+      <div class="title-bar-text">🕹️ C:\Portfolio\Games</div>
+      <div class="title-bar-controls">
+        <button aria-label="Minimize" data-action="minimize"></button>
+        <button aria-label="Close" data-action="close"></button>
+      </div>
+    </div>
+    <div class="window-body">
+      <div class="folder-grid">
+        <div class="folder-shortcut" data-open="win-snake">
+          <div style="font-size:30px;">🐍</div>
+          <span>Snake.exe</span>
+        </div>
+        <div class="folder-shortcut" data-open="win-sudoku">
+          <div style="font-size:30px;">🔢</div>
+          <span>Sudoku.exe</span>
+        </div>
+      </div>
+      <div class="status-bar">
+        <p class="status-bar-field">2 object(s)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snake Game Window -->
+  <div id="win-snake" class="window app-window" data-title="Snake.exe" style="width: 332px; top: 55px; left: 280px;">
+    <div class="title-bar">
+      <div class="title-bar-text">🐍 Snake.exe</div>
+      <div class="title-bar-controls">
+        <button aria-label="Minimize" data-action="minimize"></button>
+        <button aria-label="Close" data-action="close"></button>
+      </div>
+    </div>
+    <div class="window-body">
+      <div class="game-toolbar">
+        <span>Score: <strong id="snake-score">0</strong> | Best: <strong id="snake-best">0</strong></span>
+        <button id="snake-restart">New Game</button>
+      </div>
+      <canvas id="snake-canvas" width="300" height="300"></canvas>
+      <div class="status-bar">
+        <p class="status-bar-field">Use Arrow Keys or WASD</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sudoku Game Window -->
+  <div id="win-sudoku" class="window app-window" data-title="Sudoku.exe" style="width: 326px; top: 70px; left: 320px;">
+    <div class="title-bar">
+      <div class="title-bar-text">🔢 Sudoku.exe</div>
+      <div class="title-bar-controls">
+        <button aria-label="Minimize" data-action="minimize"></button>
+        <button aria-label="Close" data-action="close"></button>
+      </div>
+    </div>
+    <div class="window-body">
+      <div class="game-toolbar">
+        <button id="sudoku-new">New</button>
+        <button id="sudoku-check">Check</button>
+        <button id="sudoku-hint">Hint</button>
+        <button id="sudoku-clear">Clear</button>
+      </div>
+      <div id="sudoku-grid"></div>
+      <div class="status-bar">
+        <p class="status-bar-field" id="sudoku-status">Fill digits 1-9</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Menu -->
+  <div id="start-menu">
+    <div class="start-banner">Windows 98</div>
+    <div class="start-items">
+      <div class="start-item" data-open="win-projects">📁 Projects</div>
+      <div class="start-item" data-open="win-resume">📄 Resume.pdf</div>
+      <div class="start-item" data-open="win-readme">📝 README.txt</div>
+      <div class="start-item" data-open="win-snake">🐍 Snake.exe</div>
+      <div class="start-item" data-open="win-sudoku">🔢 Sudoku.exe</div>
+    </div>
+  </div>
+
+  <!-- Taskbar -->
+  <div id="taskbar">
+    <button id="start-btn">🪟 Start</button>
+    <div id="taskbar-windows"></div>
+    <div id="clock">12:00 AM</div>
+  </div>
+
+  <script>
+    /* ================= PORTFOLIO DATA ================= */
+    const PROJECTS = [
+      {
+        name: "ForgeDock IDP",
+        stack: ["Spring Boot", "FastAPI", "Docker", "React", "Nginx"],
+        summary: "Zero-host-dependency internal developer platform orchestrating multi-language templates via Docker socket with a containerized React + Monaco Editor UI.",
+        link: "https://github.com/yourusername/forgedock-idp"
+      },
+      {
+        name: "Cafeteria Token System",
+        stack: ["Solidity", "Hardhat", "OpenZeppelin", "Ethers.js"],
+        summary: "ERC-20 stablecoin smart contract and mint-and-burn ledger architecture built for high-throughput campus cafeteria transactions.",
+        link: "https://github.com/yourusername/Cafeteria-Token-Management"
+      },
+      {
+        name: "LLM Agent Order Optimizer",
+        stack: ["C++17", "DAG", "Simulated Annealing"],
+        summary: "High-performance C++17 solver maximizing agent collaboration gain while minimizing error risk and token cost under precedence and slot-bound constraints.",
+        link: "https://github.com/yourusername"
+      },
+      {
+        name: "Financial Fraud Detection",
+        stack: ["Python", "AdaBoost", "Scikit-Learn"],
+        summary: "Machine learning classification pipeline using AdaBoost ensemble methods to flag anomalous financial transactions.",
+        link: "https://github.com/yourusername"
+      }
+    ];
+
+    /* ================= WINDOW MANAGER ================= */
+    let topZ = 20;
+    let activeWindowId = null;
+
+    function focusWindow(win) {
+      document.querySelectorAll(".app-window").forEach(w => w.classList.remove("active"));
+      win.classList.add("active");
+      win.style.zIndex = ++topZ;
+      activeWindowId = win.id;
+      renderTaskbar();
+    }
+
+    function openWindow(id) {
+      const win = document.getElementById(id);
+      if (!win) return;
+      win.classList.add("open");
+      win.classList.remove("minimized");
+      focusWindow(win);
+      if (id === "win-snake") startSnake();
+    }
+
+    function closeWindow(win) {
+      win.classList.remove("open", "active", "minimized");
+      if (win.id === "win-snake") stopSnake();
+      if (activeWindowId === win.id) activeWindowId = null;
+      renderTaskbar();
+    }
+
+    function minimizeWindow(win) {
+      win.classList.add("minimized");
+      win.classList.remove("active");
+      if (win.id === "win-snake") stopSnake();
+      if (activeWindowId === win.id) activeWindowId = null;
+      renderTaskbar();
+    }
+
+    function renderTaskbar() {
+      const container = document.getElementById("taskbar-windows");
+      container.innerHTML = "";
+      document.querySelectorAll(".app-window.open").forEach(win => {
+        const btn = document.createElement("button");
+        btn.className = "taskbar-item" + (win.id === activeWindowId && !win.classList.contains("minimized") ? " active-task" : "");
+        btn.textContent = win.dataset.title;
+        btn.onclick = () => {
+          if (win.classList.contains("minimized") || activeWindowId !== win.id) {
+            win.classList.remove("minimized");
+            focusWindow(win);
+            if (win.id === "win-snake") startSnake();
+          } else {
+            minimizeWindow(win);
+          }
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    // Dragging + Window Buttons
+    document.querySelectorAll(".app-window").forEach(win => {
+      win.addEventListener("mousedown", () => focusWindow(win));
+
+      win.querySelector("[data-action='close']").addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeWindow(win);
+      });
+      win.querySelector("[data-action='minimize']").addEventListener("click", (e) => {
+        e.stopPropagation();
+        minimizeWindow(win);
+      });
+
+      const titleBar = win.querySelector(".title-bar");
+      titleBar.addEventListener("mousedown", (e) => {
+        if (e.target.tagName === "BUTTON") return;
+        focusWindow(win);
+        const offsetX = e.clientX - win.offsetLeft;
+        const offsetY = e.clientY - win.offsetTop;
+
+        function onMove(ev) {
+          win.style.left = Math.max(0, ev.clientX - offsetX) + "px";
+          win.style.top = Math.max(0, ev.clientY - offsetY) + "px";
+        }
+        function onUp() {
+          document.removeEventListener("mousemove", onMove);
+          document.removeEventListener("mouseup", onUp);
+        }
+        document.addEventListener("mousemove", onMove);
+        document.addEventListener("mouseup", onUp);
+      });
+    });
+
+    // Desktop Icons & Folder Shortcuts
+    document.querySelectorAll(".desktop-icon").forEach(icon => {
+      icon.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".desktop-icon").forEach(i => i.classList.remove("selected"));
+        icon.classList.add("selected");
+      });
+      icon.addEventListener("dblclick", () => {
+        if (icon.dataset.open) openWindow(icon.dataset.open);
+        if (icon.dataset.link) window.open(icon.dataset.link, "_blank");
+      });
+    });
+
+    document.querySelectorAll(".folder-shortcut").forEach(sc => {
+      sc.addEventListener("dblclick", () => openWindow(sc.dataset.open));
+    });
+
+    // Start Menu & Desktop Deselect
+    const startBtn = document.getElementById("start-btn");
+    const startMenu = document.getElementById("start-menu");
+
+    startBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      startMenu.classList.toggle("open");
+    });
+
+    document.querySelectorAll(".start-item").forEach(item => {
+      item.addEventListener("click", () => {
+        startMenu.classList.remove("open");
+        openWindow(item.dataset.open);
+      });
+    });
+
+    document.addEventListener("click", () => {
+      startMenu.classList.remove("open");
+      document.querySelectorAll(".desktop-icon").forEach(i => i.classList.remove("selected"));
+    });
+
+    // Live Clock
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    /* ================= PROJECTS EXPLORER ================= */
+    const projList = document.getElementById("project-list");
+    const projDetail = document.getElementById("project-detail");
+
+    function renderProjectDetail(idx) {
+      const p = PROJECTS[idx];
+      document.querySelectorAll(".project-item").forEach((el, i) => el.classList.toggle("selected", i === idx));
+      projDetail.innerHTML = `
+        <h4 style="margin:0 0 6px 0; font-size:13px;">${p.name}</h4>
+        <div style="margin-bottom:8px;">${p.stack.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+        <p style="margin:0 0 12px 0; font-size:11px; line-height:1.5;">${p.summary}</p>
+        <a href="${p.link}" target="_blank"><button type="button">Open on GitHub</button></a>
+      `;
+    }
+
+    PROJECTS.forEach((p, idx) => {
+      const div = document.createElement("div");
+      div.className = "project-item";
+      div.innerHTML = `<span>📂</span><span>${p.name}</span>`;
+      div.onclick = () => renderProjectDetail(idx);
+      projList.appendChild(div);
+    });
+    renderProjectDetail(0);
+
+    /* ================= SNAKE GAME ================= */
+    const canvas = document.getElementById("snake-canvas");
+    const ctx = canvas.getContext("2d");
+    const GRID = 20, TILE = 15;
+    let snake, dir, nextDir, food, score, snakeTimer = null;
+    let bestScore = Number(localStorage.getItem("win98_snake_best") || 0);
+    document.getElementById("snake-best").textContent = bestScore;
+
+    function resetSnake() {
+      snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      score = 0;
+      document.getElementById("snake-score").textContent = score;
+      spawnFood();
+      drawSnake();
+    }
+
+    function spawnFood() {
+      do {
+        food = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
+      } while (snake.some(s => s.x === food.x && s.y === food.y));
+    }
+
+    function drawSnake() {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#ff0000";
+      ctx.fillRect(food.x * TILE + 1, food.y * TILE + 1, TILE - 2, TILE - 2);
+
+      snake.forEach((seg, i) => {
+        ctx.fillStyle = i === 0 ? "#00ff00" : "#00b300";
+        ctx.fillRect(seg.x * TILE + 1, seg.y * TILE + 1, TILE - 2, TILE - 2);
+      });
+    }
+
+    function tickSnake() {
+      dir = nextDir;
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+      const hitWall = head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID;
+      const hitSelf = snake.some(s => s.x === head.x && s.y === head.y);
+
+      if (hitWall || hitSelf) {
+        stopSnake();
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 18px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
+        return;
+      }
+
+      snake.unshift(head);
+      if (head.x === food.x && head.y === food.y) {
+        score += 10;
+        document.getElementById("snake-score").textContent = score;
+        if (score > bestScore) {
+          bestScore = score;
+          localStorage.setItem("win98_snake_best", bestScore);
+          document.getElementById("snake-best").textContent = bestScore;
+        }
+        spawnFood();
+      } else {
+        snake.pop();
+      }
+      drawSnake();
+    }
+
+    function startSnake() {
+      if (!snake) resetSnake();
+      stopSnake();
+      snakeTimer = setInterval(tickSnake, 115);
+    }
+
+    function stopSnake() {
+      if (snakeTimer) { clearInterval(snakeTimer); snakeTimer = null; }
+    }
+
+    document.getElementById("snake-restart").addEventListener("click", () => {
+      resetSnake();
+      startSnake();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (activeWindowId !== "win-snake") return;
+      const keyMap = {
+        ArrowUp: { x: 0, y: -1 }, w: { x: 0, y: -1 }, W: { x: 0, y: -1 },
+        ArrowDown: { x: 0, y: 1 }, s: { x: 0, y: 1 }, S: { x: 0, y: 1 },
+        ArrowLeft: { x: -1, y: 0 }, a: { x: -1, y: 0 }, A: { x: -1, y: 0 },
+        ArrowRight: { x: 1, y: 0 }, d: { x: 1, y: 0 }, D: { x: 1, y: 0 }
+      };
+      const nd = keyMap[e.key];
+      if (!nd) return;
+      e.preventDefault();
+      if (nd.x !== -dir.x || nd.y !== -dir.y) nextDir = nd;
+    });
+
+    /* ================= SUDOKU GAME ================= */
+    const SUDOKU_PUZZLES = [
+      {
+        puzzle:   "530070000600195000098000060800060003400803001700020006060000280000419005000080079",
+        solution: "534678912672195348198342567859761423426853791713924856961537284287419635345286179"
+      },
+      {
+        puzzle:   "000260701680070090190004500820100040004602900050003028009300074040050036703018000",
+        solution: "435269781682571493197834562826195347374682915951743628519326874248957136763418259"
+      }
+    ];
+
+    let currentSudokuIdx = 0;
+    const sudokuGrid = document.getElementById("sudoku-grid");
+    const sudokuStatus = document.getElementById("sudoku-status");
+
+    function loadSudoku(idx) {
+      currentSudokuIdx = idx % SUDOKU_PUZZLES.length;
+      const { puzzle } = SUDOKU_PUZZLES[currentSudokuIdx];
+      sudokuGrid.innerHTML = "";
+      for (let i = 0; i < 81; i++) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 1;
+        input.className = "sudoku-cell";
+        const row = Math.floor(i / 9);
+        if (row === 2 || row === 5) input.classList.add("thick-bottom");
+
+        if (puzzle[i] !== "0") {
+          input.value = puzzle[i];
+          input.readOnly = true;
+          input.classList.add("fixed");
+        } else {
+          input.addEventListener("input", () => {
+            input.value = input.value.replace(/[^1-9]/g, "");
+            input.classList.remove("wrong", "correct");
+          });
+        }
+        sudokuGrid.appendChild(input);
+      }
+      sudokuStatus.textContent = "Puzzle #" + (currentSudokuIdx + 1) + " loaded";
+    }
+
+    document.getElementById("sudoku-new").onclick = () => loadSudoku(currentSudokuIdx + 1);
+
+    document.getElementById("sudoku-check").onclick = () => {
+      const { solution } = SUDOKU_PUZZLES[currentSudokuIdx];
+      const cells = sudokuGrid.querySelectorAll(".sudoku-cell");
+      let mistakes = 0, filled = 0;
+      cells.forEach((cell, i) => {
+        if (cell.classList.contains("fixed")) { filled++; return; }
+        if (!cell.value) return;
+        filled++;
+        if (cell.value === solution[i]) {
+          cell.classList.remove("wrong");
+          cell.classList.add("correct");
+        } else {
+          cell.classList.remove("correct");
+          cell.classList.add("wrong");
+          mistakes++;
+        }
+      });
+      if (mistakes === 0 && filled === 81) sudokuStatus.textContent = "Solved! Great job.";
+      else sudokuStatus.textContent = mistakes ? `${mistakes} mistake(s) found` : "Looking good so far!";
+    };
+
+    document.getElementById("sudoku-hint").onclick = () => {
+      const { solution } = SUDOKU_PUZZLES[currentSudokuIdx];
+      const cells = [...sudokuGrid.querySelectorAll(".sudoku-cell")];
+      const emptyIdx = cells.findIndex(c => !c.classList.contains("fixed") && c.value !== solution[cells.indexOf(c)]);
+      if (emptyIdx !== -1) {
+        cells[emptyIdx].value = solution[emptyIdx];
+        cells[emptyIdx].classList.remove("wrong");
+        cells[emptyIdx].classList.add("correct");
+      }
+    };
+
+    document.getElementById("sudoku-clear").onclick = () => loadSudoku(currentSudokuIdx);
+
+    loadSudoku(0);
+
+    // Open Projects on initial load
+    openWindow("win-projects");
+  </script>
+</body>
+</html>
